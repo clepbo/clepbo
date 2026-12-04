@@ -7,6 +7,7 @@ import ContactForm from "./ContactForm";
 import ThemeToggle from "./ThemeToggle";
 import VideoPlayer from "./VideoPlayer";
 import Stage from "./Stage";
+import { Deck, TiltWall } from "./Showcase";
 import { Cursor, Words, WordFill, clamp, prefersReduced, smooth, tiltHandlers, useReveal } from "./motion";
 
 const isUrl = (n: string) => /^https?:\/\//.test(n);
@@ -85,6 +86,26 @@ export default function Studio({ content }: { content: Content }) {
     document.body.classList.toggle("is-locked", Boolean(current) || menu);
   }, [current, menu]);
 
+  /* ---- a project has its own link: /?work=<id> opens it ---- */
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("work");
+    if (id && projects.some((p) => p.id === id)) {
+      setOpenId(id);
+      document.getElementById("work")?.scrollIntoView({ block: "start" });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (openId) url.searchParams.set("work", openId); else url.searchParams.delete("work");
+    if (url.toString() !== window.location.href) window.history.replaceState(null, "", url);
+  }, [openId]);
+
+  /* ---- screens for the moving wall: two from each project ---- */
+  const wall = useMemo(() => projects.flatMap((p) => framesOf(p).slice(0, 2).map((f) => ({
+    src: stillSrc(f), alt: p.title, id: p.id,
+  }))), [projects]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -140,6 +161,17 @@ export default function Studio({ content }: { content: Content }) {
                   </ul>
                 ))}
               </div>
+            </div>
+          </section>
+        )}
+
+        {/* ══ THE WALL ══ */}
+        {wall.length >= 6 && (
+          <section className="reel" aria-label="A look across the work">
+            <TiltWall items={wall} onPick={open} />
+            <div className="reel__cap">
+              <p className="reel__eyebrow"><i aria-hidden="true" />{wall.length} screens, {projects.length} projects</p>
+              <a className="btn btn--dark" href="#work" data-magnetic>See the work</a>
             </div>
           </section>
         )}
@@ -917,9 +949,15 @@ function Sheet({
           </button>
         </header>
 
-        <div className="sheet__screen" key={`${project.id}-${frame}`}>
+        <div className={`sheet__screen${!project.video && frames.length > 1 ? " sheet__screen--deck" : ""}`} key={project.video || frames.length < 2 ? `${project.id}-${frame}` : project.id}>
           {project.video ? (
             <VideoPlayer video={project.video} poster={src ?? undefined} title={project.title} />
+          ) : frames.length > 1 ? (
+            <Deck
+              frames={frames.map((f, i) => ({ src: stillSrc(f), alt: `${project.title} — screen ${i + 1}` }))}
+              at={frame}
+              onOpen={() => setFrame((frame + 1) % frames.length)}
+            />
           ) : src ? (
             <img className="sheet__img" src={src} alt={`${project.title} — screen`} />
           ) : (
