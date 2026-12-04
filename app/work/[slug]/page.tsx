@@ -4,7 +4,8 @@ import type { Metadata } from "next";
 import { getContent } from "@/lib/content";
 import { BrandBar } from "@/app/Studio";
 import { Words } from "@/app/motion";
-import Gallery from "./Gallery";
+import { StudyGallery, StudyShowcase } from "./Gallery";
+import StudyMotion from "./StudyMotion";
 
 const framesOf = (p: { shots?: string[]; media: { type: string; stills?: string[] } }) =>
   p.shots?.length ? p.shots : p.media.type === "still" ? p.media.stills ?? [] : [];
@@ -62,6 +63,12 @@ export default async function Study({ params }: { params: Promise<{ slug: string
     ...(p.link ? { url: p.link } : {}),
   };
 
+  const services = p.ch.map((id) => content.channels.find((c) => c.id === id)).filter((c) => c && !c.hidden);
+  const host = (() => { try { return new URL(p.link).hostname.replace(/^www\./, ""); } catch { return ""; } })();
+  const c = p.case;
+  const pad = (n: number) => String(n + 1).padStart(2, "0");
+  const thumb = (x: typeof p) => framesOf(x)[0];
+
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
@@ -76,6 +83,7 @@ export default async function Study({ params }: { params: Promise<{ slug: string
       </header>
 
       <main className="study" style={{ ["--c" as string]: channel?.colour ?? "#A2A8A6" }}>
+        {/* ---- the opening ---- */}
         <section className="study__head">
           <p className="study__eyebrow">
             <i aria-hidden="true" />{p.client || channel?.name}
@@ -83,110 +91,123 @@ export default async function Study({ params }: { params: Promise<{ slug: string
           </p>
           <h1 className="study__title"><Words text={p.title} /></h1>
           <p className="study__line">{p.line}</p>
-        </section>
-
-        {(frames.length > 0 || p.video) && <Gallery frames={frames} title={p.title} video={p.video} />}
-
-        <section className="study__body">
-          <p className="study__story">{p.story}</p>
-
-          {p.brand && <BrandBar project={p} />}
-
-          {p.case && (
-            <div className="case">
-              {p.case.problem && (
-                <section className="case__block">
-                  <p className="case__head">The problem</p>
-                  <p className="case__lead">{p.case.problem}</p>
-                </section>
-              )}
-              {(p.case.features?.length ?? 0) > 0 && (
-                <section className="case__block">
-                  <p className="case__head">What it does</p>
-                  <ol className="feats__list">
-                    {p.case.features!.map((f, n) => (
-                      <li className={`feat${f.shot ? "" : " feat--text"}`} key={f.title}>
-                        {f.shot && (
-                          <a className="feat__shot" href={stillSrc(f.shot)} target="_blank" rel="noopener">
-                            <img src={stillSrc(f.shot)} alt={`${p.title}: ${f.title}`} loading="lazy" decoding="async" />
-                          </a>
-                        )}
-                        <div className="feat__copy">
-                          <span className="case__n">{String(n + 1).padStart(2, "0")}</span>
-                          <h2 className="case__sub">{f.title}</h2>
-                          <p className="case__text">{f.body}</p>
-                        </div>
-                      </li>
-                    ))}
-                  </ol>
-                </section>
-              )}
-              {p.case.process.length > 0 && (
-                <section className="case__block">
-                  <p className="case__head">How it was worked out</p>
-                  <ol className="case__list case__list--num">
-                    {p.case.process.map((s, n) => (
-                      <li key={s.title}>
-                        <span className="case__n">{String(n + 1).padStart(2, "0")}</span>
-                        <div>
-                          <h2 className="case__sub">{s.title}</h2>
-                          <p className="case__text">{s.body}</p>
-                        </div>
-                      </li>
-                    ))}
-                  </ol>
-                </section>
-              )}
-              {p.case.decisions.length > 0 && (
-                <section className="case__block">
-                  <p className="case__head">Design decisions</p>
-                  <ul className="case__list">
-                    {p.case.decisions.map((d) => (
-                      <li key={d.title}>
-                        <h2 className="case__sub">{d.title}</h2>
-                        <p className="case__text">{d.body}</p>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-              {p.case.outcome && (
-                <section className="case__block case__block--out">
-                  <p className="case__head">Outcome</p>
-                  <p className="case__lead">{p.case.outcome}</p>
-                </section>
-              )}
-            </div>
-          )}
-
-          <dl className="meta">
-            {p.meta.map((m) => (
-              <div key={m.label}><dt>{m.label}</dt><dd>{m.value}</dd></div>
-            ))}
-          </dl>
-
-          {p.note && <p className="sheet__note">{p.note}</p>}
-          {p.link && (
-            <p>
-              <a className="btn btn--dark btn--lg" href={p.link} target="_blank" rel="noopener">
-                {p.linkText || "Open"} ↗
+          <div className="study__cta">
+            {p.link && (
+              <a className="btn btn--dark btn--lg" href={p.link} target="_blank" rel="noopener" data-magnetic>
+                {p.linkText || "Visit the live site"} ↗
               </a>
-            </p>
-          )}
+            )}
+            <Link className="btn btn--ghost btn--lg" href="/#contact" data-magnetic>Start a project like this</Link>
+          </div>
         </section>
 
+        <StudyShowcase frames={frames} title={p.title} video={p.video} />
+
+        {/* ---- overview beside the facts ---- */}
+        <section className="study__overview">
+          <div>
+            <p className="study__label">Overview</p>
+            <p className="study__story">{p.story}</p>
+            {c?.problem && <p className="study__problem">{c.problem}</p>}
+          </div>
+          <dl className="study__facts">
+            {p.client && <div><dt>Client</dt><dd>{p.client}</dd></div>}
+            {services.length > 0 && <div><dt>Services</dt><dd>{services.map((x) => x!.name).join(", ")}</dd></div>}
+            {p.meta.map((m) => <div key={m.label}><dt>{m.label}</dt><dd>{m.value}</dd></div>)}
+            {host && !p.meta.some((m) => /^(live|website|site|url)$/i.test(m.label.trim())) && (
+              <div><dt>Live</dt><dd><a href={p.link} target="_blank" rel="noopener">{host} ↗</a></dd></div>
+            )}
+          </dl>
+        </section>
+
+        {p.brand && <section className="study__section"><BrandBar project={p} /></section>}
+
+        {/* ---- what was delivered ---- */}
+        {(c?.features?.length ?? 0) > 0 && (
+          <section className="study__section">
+            <p className="study__label">What I delivered</p>
+            <ol className="feats__list">
+              {c!.features!.map((f, n) => (
+                <li className={`feat${f.shot ? "" : " feat--text"}`} key={f.title} data-reveal>
+                  {f.shot && (
+                    <a className="feat__shot" href={stillSrc(f.shot)} target="_blank" rel="noopener" data-cursor="View">
+                      <img src={stillSrc(f.shot)} alt={`${p.title}: ${f.title}`} loading="lazy" decoding="async" />
+                    </a>
+                  )}
+                  <div className="feat__copy">
+                    <span className="case__n">{pad(n)}</span>
+                    <h2 className="case__sub">{f.title}</h2>
+                    <p className="case__text">{f.body}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        {/* ---- how it ran ---- */}
+        {(c?.process.length ?? 0) > 0 && (
+          <section className="study__section">
+            <h2 className="study__h2">How it ran</h2>
+            <ol className="ran" style={{ ["--n" as string]: cols(c!.process.length) }}>
+              {c!.process.map((s, n) => (
+                <li className="ran__step" key={s.title} data-reveal style={{ ["--i" as string]: n }}>
+                  <span className="ran__no">{pad(n)}</span>
+                  <h3 className="ran__title">{s.title}</h3>
+                  <p className="ran__body">{s.body}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        {(c?.decisions.length ?? 0) > 0 && (
+          <section className="study__section">
+            <h2 className="study__h2">Decisions worth explaining</h2>
+            <ul className="calls">
+              {c!.decisions.map((d) => (
+                <li className="call" key={d.title} data-reveal>
+                  <h3 className="call__title">{d.title}</h3>
+                  <p className="call__body">{d.body}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {c?.outcome && (
+          <section className="study__section study__outcome">
+            <p className="study__label">Outcome</p>
+            <p className="study__result">{c.outcome}</p>
+          </section>
+        )}
+
+        {frames.length > 1 && (
+          <section className="study__section">
+            <h2 className="study__h2">Gallery</h2>
+            <StudyGallery frames={frames} title={p.title} />
+          </section>
+        )}
+
+        {p.note && <p className="sheet__note study__note">{p.note}</p>}
+
+        {/* ---- elsewhere in the work ---- */}
         <nav className="study__nav" aria-label="Other work">
-          <Link className="study__step" href={`/work/${prev.id}`}>
-            <span>← Previous</span><strong>{prev.title}</strong>
-          </Link>
-          <Link className="study__step study__step--next" href={`/work/${next.id}`}>
-            <span>Next →</span><strong>{next.title}</strong>
-          </Link>
+          {[{ x: prev, label: "Previous" }, { x: next, label: "Next" }].map(({ x, label }) => (
+            <Link className={`study__step${label === "Next" ? " study__step--next" : ""}`} href={`/work/${x.id}`} key={label}>
+              <span className="study__stepimg">
+                {thumb(x) ? <img src={stillSrc(thumb(x)!)} alt="" loading="lazy" /> : <span className="study__stepblank">{x.title.slice(0, 1)}</span>}
+              </span>
+              <span className="study__steptxt"><span>{label === "Next" ? "Next →" : "← Previous"}</span><strong>{x.title}</strong></span>
+            </Link>
+          ))}
         </nav>
 
-        <p className="study__home">
-          <Link className="btn btn--ghost" href="/#work">← Back to all work</Link>
-        </p>
+        <section className="study__end">
+          <h2 className="study__endtitle"><Words text="Want something like this?" /></h2>
+          <p>Tell me what you&apos;re trying to get done and when you need it. You&apos;ll get a straight answer, and a quote.</p>
+          <Link className="btn btn--dark btn--lg" href="/#contact" data-magnetic>Start a project</Link>
+        </section>
       </main>
 
       <footer className="foot">
@@ -195,8 +216,12 @@ export default async function Study({ params }: { params: Promise<{ slug: string
           <span className="foot__txt">{content.footer.right}</span>
         </div>
       </footer>
+      <StudyMotion />
     </>
   );
 }
+
+/** Columns for the process row: never one step left alone on a line. */
+const cols = (n: number) => (n <= 5 ? n : n % 3 === 0 ? 3 : 4);
 
 const initials = (name: string) => name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
