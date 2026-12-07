@@ -29,6 +29,8 @@ test("bad times are rejected", () => {
 test("phone numbers normalise to E.164", () => {
   assert.equal(normalizePhone("whatsapp:+234 803 123 4567"), "+2348031234567");
   assert.equal(normalizePhone("+1 (415) 523-8886"), "+14155238886");
+  assert.equal(normalizePhone("0813 679 3904"), "+2348136793904");
+  assert.equal(normalizePhone("002348136793904"), "+2348136793904");
   assert.throws(() => normalizePhone("12345"));
 });
 

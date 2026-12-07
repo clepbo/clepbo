@@ -53,10 +53,17 @@ export const config = {
   },
 };
 
-/** Normalises "0803 123 4567"-style input loosely; expects international format. */
+/**
+ * Normalises a phone number to E.164. Local numbers with a leading 0 (e.g. Nigerian "0803 123 4567")
+ * get the default country code (DEFAULT_COUNTRY_CODE, 234 unless set).
+ */
 export function normalizePhone(input: string): string {
   const trimmed = input.trim().replace(/^whatsapp:/i, "");
-  const digits = trimmed.replace(/[^\d]/g, "");
+  let digits = trimmed.replace(/[^\d]/g, "");
+  if (trimmed.startsWith("00")) digits = digits.slice(2);
+  else if (!trimmed.startsWith("+") && digits.startsWith("0")) {
+    digits = (process.env.DEFAULT_COUNTRY_CODE || "234") + digits.slice(1);
+  }
   if (digits.length < 8 || digits.length > 15) {
     throw new Error(`"${input}" is not a valid international phone number (use the +country code format)`);
   }
