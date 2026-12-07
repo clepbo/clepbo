@@ -19,6 +19,14 @@ export class TwilioError extends Error {
   }
 }
 
+const HINTS: Record<number, string> = {
+  21654:
+    "WhatsApp's 24-hour window with this person is closed, so only an approved template can reach them. They need to send any message to the bot first (on the sandbox, the join code), or set TWILIO_REMINDER_TEMPLATE_SID",
+  63015: "On the Twilio sandbox, the recipient must first send the join code to the sandbox number",
+  21211: "The phone number is not valid",
+  20003: "Twilio rejected the Account SID or Auth Token; check them in Vercel",
+};
+
 export interface SendResult {
   sid: string;
   usedTemplate: boolean;
@@ -68,8 +76,9 @@ export async function sendWhatsApp(to: string, body: string, templateText = body
   });
   const data = (await response.json().catch(() => ({}))) as { sid?: string; message?: string; code?: number };
   if (!response.ok || !data.sid) {
+    const hint = data.code ? HINTS[data.code] : undefined;
     throw new TwilioError(
-      `Twilio refused the message: ${data.message ?? response.statusText}${data.code ? ` (code ${data.code})` : ""}`,
+      `Twilio refused the message: ${data.message ?? response.statusText}${data.code ? ` (code ${data.code})` : ""}${hint ? `. ${hint}` : ""}`,
       response.status,
       data.code,
     );
