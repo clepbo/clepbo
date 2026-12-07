@@ -1,0 +1,20 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "rewrites": [{ "source": "/mcp/:key", "destination": "/api/mcp?key=:key" }],
+  "functions": {
+    "api/queue/reminders.ts": {
+      "experimentalTriggers": [{ "type": "queue/v2beta", "topic": "reminders" }]
+    },
+    "api/sweep.ts": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "reminder-sweep": {
+      "schedule": "*/15 * * * *",
+      "timezone": "Africa/Lagos",
+      "function": "api/sweep"
+    }
+  }
+}
