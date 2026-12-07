@@ -12,6 +12,12 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const from = normalizePhone(params.get("From") || "");
+  const botNumber = params.get("To") ? normalizePhone(params.get("To")!) : "";
+  if (botNumber && botNumber !== config.twilioFrom) {
+    console.warn(
+      `Message arrived on ${botNumber}, but TWILIO_WHATSAPP_FROM is ${config.twilioFrom}. Replies will fail until TWILIO_WHATSAPP_FROM is set to ${botNumber}.`,
+    );
+  }
   const text = (params.get("Body") || "").trim();
   const hasMedia = Number(params.get("NumMedia") || 0) > 0;
 
