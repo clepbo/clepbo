@@ -1,7 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "rewrites": [{ "source": "/mcp/:key", "destination": "/api/mcp?key=:key" }],
+  "rewrites": [
+    { "source": "/mcp/:key", "destination": "/api/mcp?key=:key" },
+    { "source": "/privacy", "destination": "/api/privacy" }
+  ],
   "functions": {
     "api/queue/reminders.ts": {
       "experimentalTriggers": [{ "type": "queue/v2beta", "topic": "reminders" }]
