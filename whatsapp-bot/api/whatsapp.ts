@@ -48,9 +48,18 @@ export function GET(request: Request): Response {
 export async function POST(request: Request): Promise<Response> {
   const raw = await request.text();
   if (!verifyMetaSignature(raw, request.headers.get("x-hub-signature-256"))) {
+    console.warn(
+      request.headers.get("x-hub-signature-256")
+        ? "Rejected a webhook whose signature does not match META_APP_SECRET. If this repeats, META_APP_SECRET is probably wrong (App settings → Basic → App secret)."
+        : "Rejected a webhook with no signature.",
+    );
     return new Response("Invalid signature", { status: 403 });
   }
   const body = JSON.parse(raw) as WebhookBody;
+  console.log("webhook", JSON.stringify(body.entry?.map((e) => e.changes?.map((c) => ({
+    messages: c.value?.messages?.length ?? 0,
+    statuses: c.value?.statuses?.map((st) => `${st.status}${st.errors?.[0]?.code ? `:${st.errors[0].code}` : ""}`),
+  })))));
   const work: Promise<unknown>[] = [];
   for (const entry of body.entry ?? []) {
     for (const change of entry.changes ?? []) {
