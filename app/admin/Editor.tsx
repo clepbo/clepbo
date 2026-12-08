@@ -94,6 +94,7 @@ export default function Editor({ initial }: { initial: Content }) {
         </span>
         <span className="adm__spacer" />
         <span className="adm__theme"><ThemeToggle /></span>
+        <a className="adm__btn adm__btn--ghost adm__hide-sm" href="/goals">Goals</a>
         <a className="adm__btn adm__btn--ghost adm__hide-sm" href="/" target="_blank" rel="noopener">View site ↗</a>
         <button className="adm__btn adm__btn--ghost adm__hide-sm" onClick={signOut}>Sign out</button>
         <button className="adm__btn adm__btn--go" onClick={save} disabled={saving || !dirty}>

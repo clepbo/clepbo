@@ -20,7 +20,9 @@ export default function Login() {
       body: JSON.stringify({ password }),
     });
     if (res.ok) {
-      router.replace("/admin");
+      // Only ever go back to a page on this site.
+      const next = new URLSearchParams(window.location.search).get("next");
+      router.replace(next && /^\/[a-z]/.test(next) ? next : "/admin");
       router.refresh();
     } else {
       const { error } = await res.json().catch(() => ({ error: "Sign in failed." }));
