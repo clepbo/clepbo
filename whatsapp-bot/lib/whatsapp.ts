@@ -130,3 +130,29 @@ export function verifyMetaSignature(rawBody: string, header: string | null, appS
   const b = Buffer.from(header.slice("sha256=".length));
   return a.length === b.length && timingSafeEqual(a, b);
 }
+
+/** Asks Meta about the configured phone number, to confirm the ID and token work together. */
+export async function checkMetaSetup(): Promise<Record<string, unknown>> {
+  try {
+    const response = await fetch(
+      `https://graph.facebook.com/${config.graphVersion}/${config.metaPhoneNumberId}?fields=display_phone_number,verified_name,quality_rating,code_verification_status`,
+      { headers: { Authorization: `Bearer ${config.metaAccessToken}` } },
+    );
+    const data = (await response.json().catch(() => ({}))) as Record<string, unknown> & {
+      error?: { message?: string; code?: number };
+    };
+    if (!response.ok || data.error) {
+      const code = data.error?.code;
+      const advice =
+        code === 190
+          ? "The access token is expired or wrong. Make a new one (ideally a permanent System User token) and update META_ACCESS_TOKEN."
+          : code === 100
+            ? "Meta cannot find that Phone number ID with this token. On WhatsApp → API Setup, copy the value labelled 'Phone number ID' (not the 'WhatsApp Business Account ID'). If it is right, the token's System User needs the WhatsApp account assigned with full control, and the token needs whatsapp_business_messaging."
+            : undefined;
+      return { ok: false, meta_error: data.error?.message ?? response.statusText, code, ...(advice ? { advice } : {}) };
+    }
+    return { ok: true, bot_number: data.display_phone_number, display_name: data.verified_name, quality: data.quality_rating };
+  } catch (error) {
+    return { ok: false, meta_error: error instanceof Error ? error.message : String(error) };
+  }
+}

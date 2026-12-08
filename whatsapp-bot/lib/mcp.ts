@@ -4,7 +4,7 @@ import { z } from "zod";
 import { config } from "./config.js";
 import { cancelReminder, createReminder, listReminders, sendNow, updateReminder } from "./reminders.js";
 import { formatLocal, toLocalString } from "./time.js";
-import { isWindowOpen } from "./whatsapp.js";
+import { checkMetaSetup, isWindowOpen } from "./whatsapp.js";
 
 function ok(value: unknown) {
   return { content: [{ type: "text" as const, text: JSON.stringify(value, null, 2) }] };
@@ -50,7 +50,7 @@ export function createMcpServer(): McpServer {
     {
       title: "Bot status and current time",
       description:
-        "Current local time and timezone, who 'boss' and 'me' are, and whether the boss's 24-hour WhatsApp window is open (free-form messages only reach her inside it unless a template is configured).",
+        "Current local time and timezone, who 'boss' and 'me' are, and whether the boss's 24-hour WhatsApp window is open (free-form messages only reach her inside it unless a template is configured), and whether the connection to Meta works (with advice if not).",
       inputSchema: {},
       annotations: { readOnlyHint: true },
     },
@@ -65,6 +65,7 @@ export function createMcpServer(): McpServer {
           assistant: config.assistantName,
           boss_window_open: await isWindowOpen(config.bossNumber),
           reminder_template_configured: Boolean(config.reminderTemplate),
+          meta_connection: await checkMetaSetup(),
         };
       }),
   );
