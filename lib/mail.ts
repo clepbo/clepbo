@@ -159,3 +159,19 @@ export async function sendEnquiry(enquiry: Enquiry, content: Content, site: stri
 
   return { confirmed, via: post.name };
 }
+
+/** A plain note to the site owner — used by the goals tracker's daily agenda.
+ *  Goes to GOALS_EMAIL_TO, else the contact form's delivery address, else the
+ *  contact email. Uses the same Gmail-or-Resend transport as enquiries. */
+export async function sendToOwner(content: Content, subject: string, text: string, site: string) {
+  const { form } = content.contact;
+  const to = process.env.GOALS_EMAIL_TO?.trim() || form.deliverTo?.trim() || content.contact.email;
+  const from = form.from?.trim() || process.env.GMAIL_USER || "onboarding@resend.dev";
+  const html = shell(
+    esc(text).split("\n").map((l) => (l ? `<div style="margin:0 0 4px">${l.replace(/(https?:\/\/\S+)/g, '<a href="$1" style="color:#35D6C4">$1</a>')}</div>` : `<div style="height:10px"></div>`)).join(""),
+    `Goals tracker · ${site}`,
+  );
+  const post = transport();
+  await post.send({ from, to, replyTo: to, subject, html, text });
+  return { to, via: post.name };
+}

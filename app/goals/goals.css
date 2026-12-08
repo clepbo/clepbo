@@ -35,16 +35,23 @@
 
 /* the board: a left column that stays put, and a timeline that scrolls */
 .gt__scroll { overflow-x: auto; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 12px 12px; background: var(--card); }
-.gt__board { width: calc(var(--left) + var(--tl)); }
-.gt__row { display: grid; grid-template-columns: var(--left) var(--tl); border-bottom: 1px solid var(--line); }
-.gt__left { position: sticky; left: 0; z-index: 2; background: var(--card); padding: 12px 14px; display: flex; gap: 10px; align-items: flex-start; border-right: 1px solid var(--line); }
-.gt__tl { position: relative; min-height: 64px; background-image: repeating-linear-gradient(90deg, transparent 0 calc(var(--col) - 1px), var(--line) calc(var(--col) - 1px) var(--col)); overflow: hidden; }
+.gt__board { position: relative; width: calc(var(--left) + var(--tl)); min-width: 100%; }
+/* One layer draws the grid lines, weekends and today for every row. */
+.gt__grid { position: absolute; top: 0; bottom: 0; left: var(--left); right: 0; z-index: 1; pointer-events: none; }
+.gt__gl { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
+.gt__gl.is-major { background: var(--line-2); }
+.gt__wknd { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--ink) 3.5%, transparent); }
+.gt__todayline { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--miss); }
+.gt__row { display: grid; grid-template-columns: var(--left) minmax(var(--tl), 1fr); border-bottom: 1px solid var(--line); }
+.gt__left { position: sticky; left: 0; z-index: 3; background: var(--card); padding: 12px 14px; display: flex; gap: 10px; align-items: flex-start; border-right: 1px solid var(--line); }
+.gt__tl { position: relative; min-height: 64px; overflow: hidden; }
 
 .gt__row--hd { position: sticky; top: 0; z-index: 4; }
+.gt__row--hd .gt__tl { z-index: 2; }
 .gt__row--hd .gt__left, .gt__row--hd .gt__tl { background-color: var(--bg-2); }
 .gt__hdleft { justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; color: var(--ink-2); }
 .gt__row--hd .gt__tl { min-height: 58px; overflow: visible; }
-.gt__mon { position: absolute; bottom: 8px; padding-left: 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); display: grid; line-height: 1.15; }
+.gt__mon { position: absolute; bottom: 8px; padding-left: 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); display: grid; line-height: 1.15; white-space: nowrap; }
 .gt__mon b { font-size: 12px; color: var(--ink); }
 .gt__todaytag { position: absolute; top: 4px; transform: translateX(-50%); background: var(--miss); color: #fff; font-size: 12px; font-weight: 600; padding: 1px 7px; border-radius: 4px; white-space: nowrap; }
 
@@ -54,7 +61,7 @@
 .gt__row--goal .gt__tl { min-height: 56px; }
 .adm.gt input.gt__goaltitle { width: 100%; font-size: 18px; font-weight: 700; letter-spacing: -.01em; box-shadow: none; background: transparent; padding: 2px 4px; }
 .adm.gt input.gt__goaltitle:hover, .adm.gt input.gt__goaltitle:focus { box-shadow: inset 0 0 0 1px var(--line-2); }
-.gt__summary { position: absolute; top: 50%; transform: translateY(-50%); max-width: 640px; font-size: 13.5px; color: var(--ink-2); }
+.gt__summary { position: absolute; z-index: 2; top: 50%; transform: translateY(-50%); max-width: 640px; padding: 4px 8px; border-radius: 6px; font-size: 13.5px; color: var(--ink-2); background: color-mix(in srgb, var(--bg-2) 70%, var(--card)); }
 
 /* track rows */
 .gt__chev { flex: none; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); font-size: 22px; line-height: 1; transition: transform .15s; }
@@ -75,13 +82,12 @@
 :root[data-theme="dark"] .gt__pill--warn { color: #FFC37A; background: rgba(255, 170, 60, .14); }
 :root[data-theme="dark"] .gt__pill--ok { color: #6FE3C4; background: rgba(61, 214, 195, .12); }
 
-.gt__sum { position: absolute; top: 50%; height: 14px; transform: translateY(-50%); border-radius: 4px; background: var(--acc-soft); overflow: hidden; }
+.gt__sum { z-index: 2; position: absolute; top: 50%; height: 14px; transform: translateY(-50%); border-radius: 4px; background: var(--acc-soft); overflow: hidden; }
 .gt__sum span { display: block; height: 100%; background: var(--acc); }
-.gt__dia { position: absolute; top: 50%; width: 12px; height: 12px; margin-left: -6px; transform: translateY(-50%) rotate(45deg); border: 2px solid var(--ink); background: var(--card); z-index: 1; }
+.gt__dia { position: absolute; top: 50%; width: 12px; height: 12px; margin-left: -6px; transform: translateY(-50%) rotate(45deg); border: 2px solid var(--ink); background: var(--card); z-index: 2; }
 .gt__dia--done { background: var(--ink); }
 .gt__dia--doing { border-color: var(--acc); background: var(--acc-soft); }
 .gt__dia--missed { border-color: var(--miss); }
-.gt__today { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--miss); z-index: 1; pointer-events: none; }
 .gt__nodate { position: absolute; top: 50%; left: 12px; transform: translateY(-50%); font-size: 13px; color: var(--ink-3); }
 
 /* activity rows (open track) */
@@ -92,7 +98,7 @@
 .gt__actmeta { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-3); }
 .adm.gt .gt__actmeta input[type="date"] { width: 128px; padding: 4px 6px; font-size: 13px; }
 .adm.gt .gt__actmeta select { padding: 4px 6px; font-size: 13px; }
-.gt__bar { position: absolute; top: 50%; height: 24px; transform: translateY(-50%); border-radius: 6px; display: flex; align-items: center; overflow: visible; }
+.gt__bar { z-index: 2; position: absolute; top: 50%; height: 24px; transform: translateY(-50%); border-radius: 6px; display: flex; align-items: center; overflow: visible; }
 .gt__bar em { font-style: normal; font-size: 13px; white-space: nowrap; padding-left: 8px; color: var(--ink); }
 .gt__bar--planned { background: var(--acc-soft); }
 .gt__bar--doing { background: var(--acc-soft); box-shadow: inset 0 0 0 2px var(--acc); }
@@ -100,12 +106,12 @@
 .gt__bar--done em { color: #fff; }
 :root[data-theme="dark"] .gt__bar--done em { color: #0E1630; }
 .gt__bar--missed { background: color-mix(in srgb, var(--miss) 18%, var(--card)); box-shadow: inset 0 0 0 2px var(--miss); }
-.gt__dialabel { position: absolute; top: 50%; transform: translateY(-50%); font-size: 13px; white-space: nowrap; color: var(--ink-2); }
+.gt__dialabel { z-index: 2; position: absolute; top: 50%; transform: translateY(-50%); font-size: 13px; white-space: nowrap; color: var(--ink-2); }
 .gt__x { flex: none; width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-3); font-size: 18px; line-height: 1; }
 .gt__x:hover { background: color-mix(in srgb, var(--miss) 14%, transparent); color: var(--miss); }
 
 /* details panel: stays in view while the timeline scrolls sideways */
-.gt__details { position: sticky; left: 0; width: min(100%, 100vw - 60px); max-width: 1500px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; padding: 18px 20px 22px 56px; background: color-mix(in srgb, var(--acc) 5%, var(--card)); border-bottom: 1px solid var(--line); }
+.gt__details { position: sticky; z-index: 3; left: 0; width: min(100%, 100vw - 60px); max-width: 1500px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; padding: 18px 20px 22px 56px; background: color-mix(in srgb, var(--acc) 5%, var(--card)); border-bottom: 1px solid var(--line); }
 .gt__col h3 { font-size: 15px; margin-bottom: 10px; display: flex; gap: 8px; align-items: baseline; }
 .gt__reqs, .gt__costs { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
 .gt__reqs li { display: flex; gap: 8px; align-items: flex-start; }
@@ -136,3 +142,149 @@
   .gt__costs li input:nth-child(3) { grid-column: 1 / 3; }
 }
 @media (prefers-reduced-motion: reduce) { .gt__chev { transition: none; } }
+
+/* ---- new statuses ---- */
+.gt__dia--waiting { border-style: dashed; border-color: var(--acc); }
+.gt__dia--skipped { opacity: .35; }
+.gt__bar--waiting { background: repeating-linear-gradient(135deg, var(--acc-soft) 0 6px, transparent 6px 12px); box-shadow: inset 0 0 0 1px var(--acc); }
+.gt__bar--skipped { background: var(--bg-2); opacity: .55; }
+.gt__bar--skipped em { text-decoration: line-through; }
+.gt__row--act.is-closed .gt__acttitle { color: var(--ink-3); }
+.adm.gt select.gt__status { font-weight: 600; }
+.adm.gt select.gt__status--done { color: #11745F; }
+.adm.gt select.gt__status--doing { color: var(--acc); }
+.adm.gt select.gt__status--missed { color: var(--miss); }
+.adm.gt select.gt__status--waiting { color: #A4560A; }
+.adm.gt select.gt__status--skipped { color: var(--ink-3); }
+:root[data-theme="dark"] .adm.gt select.gt__status--done { color: #6FE3C4; }
+:root[data-theme="dark"] .adm.gt select.gt__status--waiting { color: #FFC37A; }
+.lg--wait { width: 28px; height: 10px; border-radius: 3px; background: repeating-linear-gradient(135deg, var(--acc-soft) 0 4px, transparent 4px 8px); box-shadow: inset 0 0 0 1px var(--acc); }
+.lg--money { width: 28px; height: 10px; border-radius: 3px; background: linear-gradient(90deg, #1F9E6E 30%, color-mix(in srgb, #1F9E6E 22%, var(--card)) 30%); }
+.gt__sum--money { background: color-mix(in srgb, #1F9E6E 20%, var(--card)); }
+.gt__sum--money span { background: #1F9E6E; }
+
+/* ---- view switch ---- */
+.gt__seg { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line); }
+.gt__seg button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 600; }
+.gt__seg button.is-on { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.12), inset 0 0 0 1px var(--line-2); }
+.adm.gt input.gt__num { width: 64px; }
+
+/* ---- today panel ---- */
+.gt__today { margin-top: 20px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.gt__todayhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.gt__todayhead h2 { font-size: 20px; letter-spacing: -.01em; }
+.gt__daynav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.gt__lists { display: grid; gap: 14px 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+.gt__list h3 { font-size: 14px; margin-bottom: 6px; display: flex; gap: 6px; align-items: baseline; }
+.gt__list.is-warn h3 { color: var(--miss); }
+.gt__list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.gt__list li { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--acc) 4%, var(--card)); box-shadow: inset 0 0 0 1px var(--line); }
+.gt__list li > div { display: grid; gap: 2px; }
+.gt__list li b { font-size: 14px; font-weight: 600; }
+.gt__list li small { font-size: 13px; color: var(--ink-3); }
+
+/* ---- SMART and savings ---- */
+.gt__goalmeta { display: flex; align-items: center; gap: 10px; padding-left: 4px; }
+.gt__smartbtn { border: 0; background: transparent; color: var(--acc); font: inherit; font-size: 13px; font-weight: 600; padding: 4px 6px; border-radius: 6px; min-height: 30px; }
+.gt__smartbtn:hover { background: var(--acc-soft); }
+.gt__smart { position: sticky; z-index: 3; left: 0; width: min(100%, 100vw - 60px); max-width: 1500px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; padding: 14px 20px; background: color-mix(in srgb, var(--acc) 5%, var(--card)); border-bottom: 1px solid var(--line); }
+.gt__smart b { color: var(--ink); font-size: 13px; }
+.gt__money { margin-bottom: 16px; }
+.gt__money p { font-size: 14px; color: var(--ink-2); margin: 8px 0 10px; }
+.gt__moneybar { height: 10px; border-radius: 5px; background: color-mix(in srgb, #1F9E6E 18%, var(--card)); overflow: hidden; }
+.gt__moneybar span { display: block; height: 100%; background: #1F9E6E; }
+.gt__moneygrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; }
+.adm.gt .gt__moneygrid input { width: 100%; }
+
+/* ---- updates log ---- */
+.gt__log { margin-top: 28px; }
+.gt__log h2 { font-size: 20px; margin-bottom: 4px; }
+.gt__log ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; max-width: 900px; }
+.gt__log li { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; font-size: 14px; }
+.gt__log time { color: var(--ink-3); white-space: nowrap; }
+.gt__log a { color: var(--acc); }
+@media (max-width: 1100px) { .gt__smart { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .gt__list li { flex-wrap: wrap; }
+  .gt__list li > div { flex: 1 1 100%; }
+  .gt__smart { grid-template-columns: minmax(0, 1fr); width: calc(100vw - 30px); }
+  .gt__log li { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+.gt__smart textarea { field-sizing: content; min-height: 64px; resize: vertical; }
+
+/* ---- card list (default on phones) ---- */
+.gl { display: grid; gap: 22px; margin-top: 4px; }
+.gl__goal { display: grid; gap: 10px; }
+.gl__ghead { padding: 14px 16px; border-radius: 14px; background: color-mix(in srgb, var(--bg-2) 70%, var(--card)); box-shadow: inset 0 0 0 1px var(--line); display: grid; gap: 6px; }
+.adm.gt .gl__ghead input.gt__goaltitle { font-size: 19px; line-height: 1.25; padding: 2px 0; }
+.gl__gmeta { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.gl__summary { font-size: 14.5px; line-height: 1.5; color: var(--ink-2); margin: 2px 0 0; }
+.gl__smart .gt__smart { position: static; width: auto; grid-template-columns: minmax(0, 1fr); border-radius: 12px; border: 1px solid var(--line); }
+.gl__bar { height: 8px; border-radius: 4px; background: var(--acc-soft); overflow: hidden; }
+.gl__bar span { display: block; height: 100%; background: var(--acc); border-radius: 4px; }
+.gl__bar.is-money { background: color-mix(in srgb, #1F9E6E 20%, var(--card)); }
+.gl__bar.is-money span { background: #1F9E6E; }
+
+.gl__card { border-radius: 14px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 16px 14px; display: grid; gap: 8px; }
+.gl__card.is-open { box-shadow: inset 0 0 0 1.5px var(--acc); }
+.gl__cardhead { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 0 2px; min-height: 48px; }
+.gl__cardhead:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; border-radius: 8px; }
+.gl__ttl { display: grid; gap: 3px; min-width: 0; }
+.gl__ttl b { font-size: 17px; font-weight: 650; line-height: 1.3; letter-spacing: -.01em; color: var(--ink); }
+.gl__ttl small { font-size: 14px; line-height: 1.4; color: var(--ink-2); }
+.gl__side { display: flex; align-items: center; gap: 6px; flex: none; }
+.gl__chev { font-size: 22px; line-height: 1; color: var(--ink-3); transition: transform .15s; }
+.gl__cardhead[aria-expanded="true"] .gl__chev { transform: rotate(90deg); }
+.gl__next { font-size: 14.5px; line-height: 1.45; color: var(--ink-2); margin: 0; }
+.gl__next b { color: var(--ink); }
+.gl__window { font-size: 13.5px; line-height: 1.45; color: var(--ink-3); margin: 0; }
+.gl__body { display: grid; gap: 10px; padding-top: 8px; border-top: 1px solid var(--line); margin-top: 4px; }
+.gl__h { font-size: 15px; display: flex; gap: 6px; align-items: baseline; margin: 4px 0 0; }
+.gl__acts { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.gl__act { padding: 12px; border-radius: 12px; background: color-mix(in srgb, var(--acc) 4%, var(--card)); box-shadow: inset 0 0 0 1px var(--line); display: grid; gap: 8px; border-left: 4px solid var(--line-2); }
+.gl__act--doing { border-left-color: var(--acc); }
+.gl__act--done { border-left-color: #1F9E6E; }
+.gl__act--missed { border-left-color: var(--miss); }
+.gl__act--waiting { border-left-color: #C98A1A; }
+.gl__act--skipped { opacity: .65; }
+.adm.gt textarea.gl__acttitle { width: 100%; font-weight: 600; resize: none; field-sizing: content; min-height: 40px; box-shadow: none; background: transparent; padding: 2px 0; }
+.adm.gt textarea.gl__acttitle:focus { box-shadow: inset 0 0 0 1px var(--line-2); padding: 2px 6px; }
+.gl__when { font-size: 13.5px; color: var(--ink-3); margin: -4px 0 0; }
+.gl__dates { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.gl__dates label { display: grid; gap: 3px; font-size: 12.5px; color: var(--ink-3); }
+.adm.gt .gl__dates input { width: 100%; }
+.gl__actfoot { display: flex; gap: 8px; align-items: center; }
+.adm.gt .gl__actfoot select { flex: 1; min-height: 42px; }
+.gl__del { flex: none; }
+.gl__add { justify-self: start; }
+
+/* details panel inside a card: plain block, one column */
+.gt__details--inline { position: static; width: auto; max-width: none; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 4px 0 0; background: transparent; border: 0; }
+.gt__details--inline .gt__costs li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+.gt__details--inline .gt__costs li input:nth-child(3) { grid-column: 1 / 3; }
+
+/* ---- phones ---- */
+@media (max-width: 760px) {
+  .gt__main { padding: 14px 12px 40px; }
+  .gt__head h1 { font-size: 28px; }
+  .gt__head p { font-size: 15px; }
+  /* 16px fields stop iPhones zooming in on tap */
+  .adm.gt input:not([type="checkbox"]), .adm.gt select, .adm.gt textarea { font-size: 16px; min-height: 42px; }
+  .adm.gt .gt__actmeta input[type="date"], .adm.gt .gt__actmeta select { font-size: 16px; }
+  .gt__today { padding: 14px 12px; margin-top: 14px; }
+  .gt__todayhead h2 { font-size: 18px; }
+  .gt__daynav { width: 100%; }
+  .gt__daynav input { flex: 1; }
+  .gt__list li b { font-size: 15px; }
+  .adm.gt .gt__list select { width: 100%; }
+  .gt__tools { gap: 8px; }
+  .gt__tools .adm__spacer { display: none; }
+  .gt__tools > .adm__btn { flex: 1 1 auto; }
+  .gt__seg { flex: 1 1 100%; }
+  .gt__seg button { flex: 1; }
+  .gt__check { font-size: 15px; }
+  .gt__moneygrid { grid-template-columns: minmax(0, 1fr); }
+  .gt__reqs textarea { font-size: 16px; }
+  .gt__log li { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) { .gl__chev { transition: none; } }

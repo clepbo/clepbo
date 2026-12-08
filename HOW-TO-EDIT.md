@@ -428,31 +428,65 @@ same password as `/admin`, there's a **Goals** button in the studio's top bar,
 and it is `noindex` and kept out of `robots.ts`. Visitors never see it.
 
 ```
-lib/goals.ts         the shape of the goals document, and where it's stored
-lib/goals-seed.ts    the plan it starts with, before your first save
-app/goals/           the page (Tracker.tsx) and its styles
-app/api/goals/       read and save, signed-in only
+lib/goals.ts            the document's shape, storage, and how updates are applied
+lib/goals-shared.ts     dates, statuses, the daily agenda, savings maths (browser-safe)
+lib/goals-seed.ts       the plan it starts with, before your first save
+lib/goal-updates.ts     dated changes from official sources (see below)
+scripts/check-goal-updates.ts   validates goal-updates.ts — run it before committing
+app/goals/              the page (Tracker.tsx) and its styles
+app/api/goals/          read and save (signed-in only)
+app/api/goals/agenda/   the day's agenda as text or JSON (signed-in only)
+app/api/goals/digest/   sends the daily email
 ```
 
-How it's laid out:
+### Using it
 
-- A **goal** (say, a graduate role in oil and gas) holds **tracks**, one per
-  company or scholarship route.
-- Each track has **requirements** to tick off, dated **activities** that draw
-  the timeline, and optional **costs**.
-- An activity with a start and a different end is drawn as a bar. One with a
-  single date is a diamond, which makes it a milestone. One with no date is
-  listed as "No date set".
-- The percentage is the share of activities marked Done. **Needs attention**
-  means something is marked Missed, or its date has passed and it isn't done.
+- **Views.** Day, Week, Month or Year at the top of the timeline. **Jump to
+  today** scrolls back to the red line.
+- **The Today panel** lists what's due, what's in progress, what's overdue and
+  the next 7 days, for any date you pick.
+- **Statuses.** Change one from the Today panel or by opening a row. The options
+  are Not started, In progress, Completed, Not done, Waiting (on someone or an
+  announcement) and Not needed. Not needed is left out of the percentage.
+- **Requirements.** Tick each one once you meet it.
+- **SMART.** Every goal has a SMART button that opens its five statements.
+- **Savings pots.** These are tracks with a target, a needed-by date and a plan
+  per payday. The row shows what you've saved and what you still need per
+  payday. Update **Saved so far** after each payday.
+- Press **Save** after any change.
 
-Open a row to edit anything in place, then press **Save**. Saves go to Vercel
-Blob under a random name, so the URL can't be guessed. The last 15 saves are
-kept, and the newest one is what you see. On a local checkout without a Blob
-token, it writes `.data/goals.json` instead.
+### The daily email
+
+The `goals-daily-email` schedule in `vercel.json` runs at 06:00 Lagos time.
+(Hobby plans can start up to 15 minutes late.) It emails the day's agenda to
+`GOALS_EMAIL_TO`, or to the contact form's delivery address, or to the contact
+email, in that order. It only sends when something is due, in progress or
+overdue, or when it's payday. It uses the same Gmail or Resend setup as the
+contact form, so that has to be configured.
+
+**Email me today's agenda** on the page sends a test straight away.
+
+It sends at most once a day, only ever to your own address, and tells the caller
+nothing about the agenda. To lock it to Vercel's scheduler, set `CRON_SECRET` to
+a random string of 16 or more characters, then redeploy.
+
+### Updates from official sources
+
+`lib/goal-updates.ts` is a list of dated changes, each with its source. It
+covers things like a new application window, a new price or an exact document
+list. Each entry is applied once, on top of whatever you've saved, and then
+remembered, so your own later edits always win. Entries never change a status
+or a tick.
+
+A weekly scheduled task looks for new announcements and adds entries there. You
+can add entries by hand the same way. Run
+`npx -y tsx scripts/check-goal-updates.ts` before committing, because a mistyped
+id would otherwise be skipped without any warning. What each update changed is
+listed at the bottom of the page.
 
 The seed only applies until your first save. After that, change the plan in the
-tracker, not in `goals-seed.ts`.
+tracker or through `goal-updates.ts`, never in `goals-seed.ts`. Changing the
+seed would shift the ids that updates point to.
 
 ## Things worth knowing
 
