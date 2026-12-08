@@ -53,5 +53,13 @@
         }
       ]
     }
-  ]
+  ],
+  "schedules": {
+    "goals-daily-email": {
+      "schedule": "0 6 * * *",
+      "timezone": "Africa/Lagos",
+      "path": "/api/goals/digest",
+      "requestMethod": "GET"
+    }
+  }
 }
