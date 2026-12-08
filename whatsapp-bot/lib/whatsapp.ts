@@ -151,6 +151,13 @@ export async function checkMetaSetup(): Promise<Record<string, unknown>> {
             : undefined;
       return { ok: false, meta_error: data.error?.message ?? response.statusText, code, ...(advice ? { advice } : {}) };
     }
+    if (!data.display_phone_number) {
+      return {
+        ok: false,
+        advice:
+          "META_PHONE_NUMBER_ID points to something that is not a WhatsApp phone number (probably the App ID or the WhatsApp Business Account ID). On WhatsApp → API Setup, copy the value labelled 'Phone number ID', just under the 'From' number.",
+      };
+    }
     return { ok: true, bot_number: data.display_phone_number, display_name: data.verified_name, quality: data.quality_rating };
   } catch (error) {
     return { ok: false, meta_error: error instanceof Error ? error.message : String(error) };
