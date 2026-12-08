@@ -4,7 +4,7 @@ import { z } from "zod";
 import { config } from "./config.js";
 import { cancelReminder, createReminder, listReminders, sendNow, updateReminder } from "./reminders.js";
 import { formatLocal, toLocalString } from "./time.js";
-import { isWindowOpen } from "./twilio.js";
+import { isWindowOpen } from "./whatsapp.js";
 
 function ok(value: unknown) {
   return { content: [{ type: "text" as const, text: JSON.stringify(value, null, 2) }] };
@@ -64,7 +64,7 @@ export function createMcpServer(): McpServer {
           boss: config.bossName,
           assistant: config.assistantName,
           boss_window_open: await isWindowOpen(config.bossNumber),
-          reminder_template_configured: Boolean(config.reminderTemplateSid),
+          reminder_template_configured: Boolean(config.reminderTemplate),
         };
       }),
   );

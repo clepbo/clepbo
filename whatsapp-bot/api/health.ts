@@ -1,13 +1,13 @@
 // Quick check that the bot is deployed and configured. Shows no secrets.
 const NEEDED = [
   "DATABASE_URL",
-  "TWILIO_ACCOUNT_SID",
-  "TWILIO_AUTH_TOKEN",
-  "TWILIO_WHATSAPP_FROM",
+  "META_ACCESS_TOKEN",
+  "META_PHONE_NUMBER_ID",
+  "META_APP_SECRET",
+  "META_VERIFY_TOKEN",
   "BOSS_WHATSAPP",
   "ASSISTANT_WHATSAPP",
   "MCP_KEY",
-  "PUBLIC_BASE_URL",
 ];
 
 export function GET(): Response {
@@ -16,6 +16,6 @@ export function GET(): Response {
     ok: missing.length === 0,
     missing,
     timezone: process.env.BOT_TIMEZONE || "Africa/Lagos",
-    reminder_template: Boolean(process.env.TWILIO_REMINDER_TEMPLATE_SID),
+    reminder_template: process.env.META_REMINDER_TEMPLATE || null,
   });
 }

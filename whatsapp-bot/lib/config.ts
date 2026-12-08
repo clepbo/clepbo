@@ -13,19 +13,31 @@ export const config = {
   get databaseUrl() {
     return required("DATABASE_URL");
   },
-  get twilioAccountSid() {
-    return required("TWILIO_ACCOUNT_SID");
+  /** Permanent System User access token from Meta Business Settings. */
+  get metaAccessToken() {
+    return required("META_ACCESS_TOKEN");
   },
-  get twilioAuthToken() {
-    return required("TWILIO_AUTH_TOKEN");
+  /** "Phone number ID" from WhatsApp → API Setup (not the phone number itself). */
+  get metaPhoneNumberId() {
+    return required("META_PHONE_NUMBER_ID");
   },
-  /** The bot's WhatsApp number in E.164, e.g. +14155238886 (the Twilio sandbox). */
-  get twilioFrom() {
-    return normalizePhone(required("TWILIO_WHATSAPP_FROM"));
+  /** App secret (App settings → Basic); used to check that webhooks really come from Meta. */
+  get metaAppSecret() {
+    return required("META_APP_SECRET");
   },
-  /** Optional approved template (Content SID, HX...) with one variable {{1}} for the reminder text. */
-  get reminderTemplateSid() {
-    return process.env.TWILIO_REMINDER_TEMPLATE_SID || "";
+  /** Any secret string; Meta sends it back once when you register the webhook. */
+  get metaVerifyToken() {
+    return required("META_VERIFY_TOKEN");
+  },
+  get graphVersion() {
+    return process.env.META_GRAPH_VERSION || "v24.0";
+  },
+  /** Optional approved Utility template name with one body variable {{1}} for the reminder text. */
+  get reminderTemplate() {
+    return process.env.META_REMINDER_TEMPLATE || "";
+  },
+  get templateLanguage() {
+    return process.env.META_TEMPLATE_LANGUAGE || "en";
   },
   get bossNumber() {
     return normalizePhone(required("BOSS_WHATSAPP"));
@@ -43,10 +55,6 @@ export const config = {
   /** Secret that protects the claude.ai connector URL. */
   get mcpKey() {
     return required("MCP_KEY");
-  },
-  /** Public base URL of this deployment, exactly as configured in Twilio, e.g. https://my-bot.vercel.app */
-  get publicBaseUrl() {
-    return required("PUBLIC_BASE_URL").replace(/\/+$/, "");
   },
   get model() {
     return process.env.BOT_MODEL || "anthropic/claude-haiku-5.5";

@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import { test } from "node:test";
 import { normalizePhone } from "../lib/config.js";
 import { formatLocal, parseLocal, toLocalString } from "../lib/time.js";
-import { verifyTwilioSignature } from "../lib/twilio.js";
+import { verifyMetaSignature } from "../lib/whatsapp.js";
 
 test("Lagos local time converts to UTC (UTC+1, no daylight saving)", () => {
   assert.equal(parseLocal("2026-12-08 14:30", "Africa/Lagos").toISOString(), "2026-12-08T13:30:00.000Z");
@@ -34,13 +34,11 @@ test("phone numbers normalise to E.164", () => {
   assert.throws(() => normalizePhone("12345"));
 });
 
-test("Twilio signatures are verified and tampering is caught", () => {
-  const url = "https://bot.example.com/api/whatsapp";
-  const params = new URLSearchParams({ From: "whatsapp:+2348031234567", Body: "hi", To: "whatsapp:+14155238886" });
-  const data = url + "Bodyhi" + "Fromwhatsapp:+2348031234567" + "Towhatsapp:+14155238886";
-  const signature = createHmac("sha1", "secret").update(data).digest("base64");
-  assert.equal(verifyTwilioSignature(url, params, signature, "secret"), true);
-  params.set("Body", "changed");
-  assert.equal(verifyTwilioSignature(url, params, signature, "secret"), false);
-  assert.equal(verifyTwilioSignature(url, params, null, "secret"), false);
+test("Meta webhook signatures are verified and tampering is caught", () => {
+  const body = JSON.stringify({ entry: [{ changes: [{ value: { messages: [{ from: "2348136793904", id: "wamid.1" }] } }] }] });
+  const signature = "sha256=" + createHmac("sha256", "app-secret").update(body).digest("hex");
+  assert.equal(verifyMetaSignature(body, signature, "app-secret"), true);
+  assert.equal(verifyMetaSignature(body.replace("2348", "2349"), signature, "app-secret"), false);
+  assert.equal(verifyMetaSignature(body, signature, "wrong-secret"), false);
+  assert.equal(verifyMetaSignature(body, null, "app-secret"), false);
 });

@@ -21,7 +21,7 @@ export interface Reminder {
   created_at: Date;
   enqueued_at: Date | null;
   sent_at: Date | null;
-  twilio_sid: string | null;
+  wa_message_id: string | null;
   error: string | null;
 }
 
@@ -39,14 +39,25 @@ export const SCHEMA = [
     created_at timestamptz NOT NULL DEFAULT now(),
     enqueued_at timestamptz,
     sent_at timestamptz,
-    twilio_sid text,
+    wa_message_id text,
     error text
   )`,
+  // Upgrade from the Twilio version of the bot.
+  `DO $$ BEGIN
+     IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'reminders' AND column_name = 'twilio_sid') THEN
+       ALTER TABLE reminders RENAME COLUMN twilio_sid TO wa_message_id;
+     END IF;
+   END $$`,
+  `DROP INDEX IF EXISTS reminders_sid_idx`,
   `CREATE INDEX IF NOT EXISTS reminders_due_idx ON reminders (send_at) WHERE status IN ('pending','sending')`,
-  `CREATE INDEX IF NOT EXISTS reminders_sid_idx ON reminders (twilio_sid)`,
+  `CREATE INDEX IF NOT EXISTS reminders_msg_idx ON reminders (wa_message_id)`,
   `CREATE TABLE IF NOT EXISTS contacts_seen (
     phone text PRIMARY KEY,
     last_inbound_at timestamptz NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS inbound_seen (
+    id text PRIMARY KEY,
+    at timestamptz NOT NULL DEFAULT now()
   )`,
   `CREATE TABLE IF NOT EXISTS chat_log (
     id bigserial PRIMARY KEY,

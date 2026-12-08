@@ -2,7 +2,7 @@ import { send } from "@vercel/queue";
 import { config, normalizePhone } from "./config.js";
 import { sql, type Reminder } from "./db.js";
 import { formatLocal, parseLocal, toLocalString } from "./time.js";
-import { sendWhatsApp, TwilioError } from "./twilio.js";
+import { sendWhatsApp, WhatsAppError } from "./whatsapp.js";
 
 export const REMINDER_TOPIC = "reminders";
 
@@ -170,11 +170,11 @@ async function deliver(reminder: Reminder, isReminder: boolean): Promise<Reminde
   try {
     const result = await sendWhatsApp(reminder.recipient, body, reminder.message);
     const rows = (await sql()`UPDATE reminders
-      SET status = 'sent', sent_at = now(), twilio_sid = ${result.sid}, error = NULL
+      SET status = 'sent', sent_at = now(), wa_message_id = ${result.id}, error = NULL
       WHERE id = ${reminder.id} RETURNING *`) as Reminder[];
     return rows[0];
   } catch (error) {
-    const permanent = !(error instanceof TwilioError) || error.permanent;
+    const permanent = !(error instanceof WhatsAppError) || error.permanent;
     const text = error instanceof Error ? error.message : String(error);
     if (!permanent && isReminder) {
       // Put it back so the queue retry (or the sweep) can try again.
@@ -208,8 +208,9 @@ export async function alertAssistant(reminder: Reminder, problem: string): Promi
  */
 export async function sweep() {
   const db = sql();
+  await db`DELETE FROM inbound_seen WHERE at < now() - interval '7 days'`;
   await db`UPDATE reminders SET status = 'pending'
-    WHERE status = 'sending' AND send_at < now() - interval '10 minutes' AND twilio_sid IS NULL`;
+    WHERE status = 'sending' AND send_at < now() - interval '10 minutes' AND wa_message_id IS NULL`;
 
   const toEnqueue = (await db`SELECT * FROM reminders
     WHERE status = 'pending' AND enqueued_at IS NULL
