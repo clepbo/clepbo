@@ -55,6 +55,7 @@ export default function Tracker({ initial }: { initial: GoalsDoc }) {
   const [goalFilter, setGoalFilter] = useState("all");
   const [hideDone, setHideDone] = useState(false);
   const [zoom, setZoom] = useState<Zoom>("month");
+  const [layout, setLayout] = useState<"list" | "timeline">("timeline");
   const today = lagosToday();
   const [day, setDay] = useState(today);
   const scroller = useRef<HTMLDivElement>(null);
@@ -65,6 +66,12 @@ export default function Tracker({ initial }: { initial: GoalsDoc }) {
     try { const z = localStorage.getItem("goals-zoom") as Zoom | null; if (z && z in PPD) setZoom(z); } catch { /* ignore */ }
   }, []);
   useEffect(() => { try { localStorage.setItem("goals-zoom", zoom); } catch { /* ignore */ } }, [zoom]);
+  // Phones start on the card list; a choice you make is remembered.
+  useEffect(() => {
+    try { const l = localStorage.getItem("goals-layout"); if (l === "list" || l === "timeline") { setLayout(l); return; } } catch { /* ignore */ }
+    if (window.matchMedia("(max-width: 760px)").matches) setLayout("list");
+  }, []);
+  const pickLayout = (l: "list" | "timeline") => { setLayout(l); try { localStorage.setItem("goals-layout", l); } catch { /* ignore */ } };
 
   const say = useCallback((msg: string, bad = false) => {
     setToast({ msg, bad });
@@ -120,7 +127,7 @@ export default function Tracker({ initial }: { initial: GoalsDoc }) {
   useEffect(() => {
     const el = scroller.current;
     if (el) el.scrollLeft = Math.max(0, todayX - Math.max(80, (el.clientWidth - 420) * 0.2));
-  }, [zoom, todayX]);
+  }, [zoom, todayX, layout]);
 
   const shown = doc.goals.filter((g) => goalFilter === "all" || g.id === goalFilter);
   const toggle = (set: typeof setOpen, id: string) => set((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -193,10 +200,16 @@ export default function Tracker({ initial }: { initial: GoalsDoc }) {
         </section>
 
         <div className="gt__tools">
-          <div className="gt__seg" role="group" aria-label="Timeline view">
-            {ZOOMS.map(([z, l]) => <button key={z} className={zoom === z ? "is-on" : ""} aria-pressed={zoom === z} onClick={() => setZoom(z)}>{l}</button>)}
+          <div className="gt__seg" role="group" aria-label="Layout">
+            <button className={layout === "list" ? "is-on" : ""} aria-pressed={layout === "list"} onClick={() => pickLayout("list")}>Cards</button>
+            <button className={layout === "timeline" ? "is-on" : ""} aria-pressed={layout === "timeline"} onClick={() => pickLayout("timeline")}>Timeline</button>
           </div>
-          <button className="adm__btn" onClick={() => { const el = scroller.current; if (el) el.scrollLeft = Math.max(0, todayX - 120); }}>Jump to today</button>
+          {layout === "timeline" && <>
+            <div className="gt__seg" role="group" aria-label="Timeline view">
+              {ZOOMS.map(([z, l]) => <button key={z} className={zoom === z ? "is-on" : ""} aria-pressed={zoom === z} onClick={() => setZoom(z)}>{l}</button>)}
+            </div>
+            <button className="adm__btn" onClick={() => { const el = scroller.current; if (el) el.scrollLeft = Math.max(0, todayX - 120); }}>Jump to today</button>
+          </>}
           <label className="gt__field"><span>Goal</span>
             <select value={goalFilter} onChange={(e) => setGoalFilter(e.target.value)}>
               <option value="all">All goals</option>
@@ -214,6 +227,15 @@ export default function Tracker({ initial }: { initial: GoalsDoc }) {
           <button className="adm__btn" onClick={() => edit((d) => { d.goals.push({ id: uid("g"), title: "New goal", tracks: [] }); })}>Add goal</button>
         </div>
 
+        {layout === "list" ? (
+          <CardList goals={shown} today={today} payday={payday} hideDone={hideDone} open={open} smartOpen={smartOpen}
+            toggleOpen={(id) => toggle(setOpen, id)} toggleSmart={(g) => {
+              if (!g.smart) onGoal(g.id, (x) => { x.smart = { specific: "", measurable: "", achievable: "", relevant: "", timeBound: "" }; });
+              toggle(setSmartOpen, g.id);
+            }}
+            addTrack={(gid) => { const tid = uid("t"); onGoal(gid, (x) => { x.tracks.push({ id: tid, title: "New track", requirements: [], activities: [] }); }); setOpen((s) => new Set(s).add(tid)); }}
+            onTrack={onTrack} onGoal={onGoal} onAct={onAct} />
+        ) : <>
         <div className="gt__legend" aria-label="Legend">
           <span><i className="lg lg--span" />Activity span</span>
           <span><i className="lg lg--doing" />In progress</span>
@@ -368,6 +390,8 @@ export default function Tracker({ initial }: { initial: GoalsDoc }) {
           </div>
         </div>
 
+        </>}
+
         <section className="gt__log">
           <h2>Updates from official sources</h2>
           <p className="gt__muted">A weekly check adds new deadlines, prices and document lists here. Each one is applied once, so your own edits always win.</p>
@@ -458,15 +482,15 @@ function MoneyEditor({ money, today, payday, set }: { money: Money; today: strin
 
 /* ---- the panel under an open track ------------------------- */
 
-function Details({ goal, track: t, today, payday, onTrack, onGoal }: {
-  goal: Goal; track: Track; today: string; payday: number;
+function Details({ goal, track: t, today, payday, onTrack, onGoal, inline }: {
+  goal: Goal; track: Track; today: string; payday: number; inline?: boolean;
   onTrack: (tid: string, fn: (t: Track) => void) => void;
   onGoal: (gid: string, fn: (g: Goal) => void) => void;
 }) {
   const set = (fn: (t: Track) => void) => onTrack(t.id, fn);
   const met = t.requirements.filter((r) => r.met).length;
   return (
-    <div className="gt__details">
+    <div className={`gt__details${inline ? " gt__details--inline" : ""}`}>
       <div className="gt__col">
         {t.money && <><h3>Savings</h3><MoneyEditor money={t.money} today={today} payday={payday} set={(fn) => set((x) => { if (x.money) fn(x.money); })} /></>}
         <h3>Requirements <span className="gt__muted">{met} of {t.requirements.length} met</span></h3>
@@ -518,6 +542,93 @@ function Details({ goal, track: t, today, payday, onTrack, onGoal }: {
           }}>Delete track</button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/* ---- phone-first card list ---------------------------------- */
+
+function CardList({ goals, today, payday, hideDone, open, smartOpen, toggleOpen, toggleSmart, addTrack, onTrack, onGoal, onAct }: {
+  goals: Goal[]; today: string; payday: number; hideDone: boolean; open: Set<string>; smartOpen: Set<string>;
+  toggleOpen: (id: string) => void; toggleSmart: (g: Goal) => void; addTrack: (gid: string) => void;
+  onTrack: (tid: string, fn: (t: Track) => void) => void;
+  onGoal: (gid: string, fn: (g: Goal) => void) => void;
+  onAct: (tid: string, aid: string, fn: (a: Activity) => void) => void;
+}) {
+  return (
+    <div className="gl">
+      {goals.map((g) => {
+        const counted = g.tracks.flatMap((t) => t.activities).filter((a) => a.status !== "skipped");
+        const gp = counted.length ? Math.round((counted.filter((a) => a.status === "done").length / counted.length) * 100) : 0;
+        const tracks = g.tracks.filter((t) => !hideDone || trackStats(t, today, payday).health.tone !== "done");
+        return (
+          <section key={g.id} className="gl__goal">
+            <header className="gl__ghead">
+              <input className="gt__goaltitle" value={g.title} aria-label="Goal title" onChange={(e) => onGoal(g.id, (x) => { x.title = e.target.value; })} />
+              <div className="gl__gmeta">
+                <span className="gt__muted">{g.tracks.length} tracks · {gp}% done</span>
+                <button className="gt__smartbtn" aria-expanded={smartOpen.has(g.id)} onClick={() => toggleSmart(g)}>{g.smart ? (smartOpen.has(g.id) ? "Hide SMART" : "SMART") : "Add SMART"}</button>
+              </div>
+              <div className="gl__bar"><span style={{ width: `${gp}%` }} /></div>
+              {g.summary && <p className="gl__summary">{g.summary}</p>}
+            </header>
+            {smartOpen.has(g.id) && g.smart && <div className="gl__smart"><SmartPanel smart={g.smart} onChange={(k, v) => onGoal(g.id, (x) => { if (x.smart) x.smart[k] = v; })} /></div>}
+
+            {tracks.map((t) => {
+              const s = trackStats(t, today, payday);
+              const isOpen = open.has(t.id);
+              const acts = [...t.activities].sort((p, q) => sortKey(p).localeCompare(sortKey(q)));
+              return (
+                <article key={t.id} className={`gl__card${isOpen ? " is-open" : ""}`}>
+                  <button className="gl__cardhead" aria-expanded={isOpen} onClick={() => toggleOpen(t.id)}>
+                    <span className="gl__ttl">
+                      <b>{t.title}</b>
+                      {t.subtitle && <small>{t.subtitle}</small>}
+                    </span>
+                    <span className="gl__side">
+                      <span className={`gt__pill gt__pill--${s.health.tone}`}>{s.health.label}</span>
+                      <span className="gl__chev" aria-hidden="true">›</span>
+                    </span>
+                  </button>
+                  <div className={`gl__bar${t.money ? " is-money" : ""}`}><span style={{ width: `${s.pct}%` }} /></div>
+                  <p className="gl__next">
+                    <b>{s.pct}%</b>{" · "}
+                    {t.money && s.money
+                      ? <>{naira(t.money.saved)} of {naira(t.money.target)} · {s.money.left ? `${naira(s.money.needed)} per payday needed` : "fully saved"}</>
+                      : s.next ? <>Next: {s.next.title}{pointOf(s.next) ? ` · ${fmt(s.next.start ?? s.next.end)}` : ""}</> : s.total ? "All finished" : "No activities yet"}
+                  </p>
+                  {t.window && !isOpen && <p className="gl__window">{t.window}</p>}
+
+                  {isOpen && (
+                    <div className="gl__body">
+                      {t.window && <p className="gl__window">{t.window}</p>}
+                      <h3 className="gl__h">Activities <span className="gt__muted">{acts.length}</span></h3>
+                      <ul className="gl__acts">
+                        {acts.map((a) => (
+                          <li key={a.id} className={`gl__act gl__act--${a.status}`}>
+                            <textarea rows={1} className="gl__acttitle" value={a.title} aria-label="Activity" onChange={(e) => onAct(t.id, a.id, (z) => { z.title = e.target.value; })} />
+                            <p className="gl__when">{isSpan(a) ? `${fmt(a.start)} – ${fmt(a.end)}` : pointOf(a) ? `Due ${fmt(pointOf(a), true)}` : "No date set"}{a.note ? ` · ${a.note}` : ""}</p>
+                            <div className="gl__dates">
+                              <label>Start<input type="date" value={a.start ?? ""} onChange={(e) => onAct(t.id, a.id, (z) => { z.start = e.target.value || undefined; })} /></label>
+                              <label>End<input type="date" value={a.end ?? ""} onChange={(e) => onAct(t.id, a.id, (z) => { z.end = e.target.value || undefined; })} /></label>
+                            </div>
+                            <div className="gl__actfoot">
+                              <StatusSelect value={a.status} onChange={(v) => onAct(t.id, a.id, (z) => { z.status = v; })} />
+                              <button className="adm__btn adm__btn--ghost gl__del" onClick={() => onTrack(t.id, (tt) => { tt.activities = tt.activities.filter((q) => q.id !== a.id); })}>Delete</button>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                      <Details goal={g} track={t} today={today} payday={payday} onTrack={onTrack} onGoal={onGoal} inline />
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+            <button className="adm__btn adm__btn--ghost gl__add" onClick={() => addTrack(g.id)}>+ Add a track to this goal</button>
+          </section>
+        );
+      })}
     </div>
   );
 }
