@@ -421,6 +421,39 @@ you can work offline. That file is gitignored; production always uses Blob.
 **Custom domain** — add it under the project's Domains tab, then set `SITE_URL`
 so the `og:image` resolves to the real address.
 
+## The goals tracker
+
+`/goals` is a private page for tracking goals on a timeline. It sits behind the
+same password as `/admin`, there's a **Goals** button in the studio's top bar,
+and it is `noindex` and kept out of `robots.ts`. Visitors never see it.
+
+```
+lib/goals.ts         the shape of the goals document, and where it's stored
+lib/goals-seed.ts    the plan it starts with, before your first save
+app/goals/           the page (Tracker.tsx) and its styles
+app/api/goals/       read and save, signed-in only
+```
+
+How it's laid out:
+
+- A **goal** (say, a graduate role in oil and gas) holds **tracks**, one per
+  company or scholarship route.
+- Each track has **requirements** to tick off, dated **activities** that draw
+  the timeline, and optional **costs**.
+- An activity with a start and a different end is drawn as a bar. One with a
+  single date is a diamond, which makes it a milestone. One with no date is
+  listed as "No date set".
+- The percentage is the share of activities marked Done. **Needs attention**
+  means something is marked Missed, or its date has passed and it isn't done.
+
+Open a row to edit anything in place, then press **Save**. Saves go to Vercel
+Blob under a random name, so the URL can't be guessed. The last 15 saves are
+kept, and the newest one is what you see. On a local checkout without a Blob
+token, it writes `.data/goals.json` instead.
+
+The seed only applies until your first save. After that, change the plan in the
+tracker, not in `goals-seed.ts`.
+
 ## Things worth knowing
 
 - **Keyboard on the site** — `1`–`4` switch channels, `0` or `Esc` returns to
